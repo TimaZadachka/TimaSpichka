@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TimaSpichka</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+  }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(160deg, #dbeafe 0%, #bfdbfe 50%, #93c5fd 100%);
+    color: #0c2a4d;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ===== ШАПКА В ЛЕВОМ ВЕРХНЕМ УГЛУ ===== */
+  .header {
+    position: fixed;
+    left: 24px;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    z-index: 10;
+  }
+  .logo-box {
+    width: 150px;
+    height: auto;
+    flex-shrink: 0;
+    filter: drop-shadow(0 6px 14px rgba(30, 64, 120, 0.28));
+    cursor: pointer;
+    transition: transform .15s ease, filter .2s ease;
+  }
+  .logo-box:hover {
+    transform: scale(1.04);
+    filter: drop-shadow(0 8px 18px rgba(30, 64, 120, 0.36));
+  }
+  .logo-box:active {
+    transform: scale(0.98);
+  }
+  .site-name {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    color: #1d4ed8;
+    text-shadow: 0 1px 0 rgba(255,255,255,.7);
+    white-space: nowrap;
+  }
+  .site-name span { color: #38bdf8; }
+
+  /* ===== КНОПКА ЗВУКА В ПРАВОМ ВЕРХНЕМ УГЛУ ===== */
+  .sound-toggle {
+    position: fixed;
+    right: 24px;
+    top: 24px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    box-shadow: 0 6px 20px rgba(30, 64, 120, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #1d4ed8;
+    transition: transform .15s, background .2s, box-shadow .2s, color .2s;
+    z-index: 20;
+    padding: 0;
+  }
+  .sound-toggle:hover {
+    transform: translateY(-2px);
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.25);
+  }
+  .sound-toggle:active {
+    transform: translateY(0);
+  }
+  .sound-toggle.muted {
+    color: #94a3b8;
+    background: rgba(241, 245, 249, 0.85);
+  }
+  .sound-toggle svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+  }
+
+  /* ===== ОКНО ВИКТОРИНЫ ===== */
+  .quiz {
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    border-radius: 22px;
+    padding: 22px 24px;
+    box-shadow: 0 14px 46px rgba(30, 64, 120, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(6px);
+  }
+  .progress-text {
+    font-size: 14px;
+    color: #3b6ea5;
+    margin-bottom: 6px;
+    text-align: center;
+    letter-spacing: .3px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: rgba(147, 197, 253, 0.6);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #3b82f6, #60a5fa);
+    width: 0%;
+    transition: width .4s ease;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+  }
+  .image-box {
+    width: 100%;
+    height: 220px;
+    background: linear-gradient(145deg, #e0f2fe, #bfdbfe);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    overflow: hidden;
+    position: relative;
+  }
+  .image-box img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .image-placeholder {
+    font-size: 44px;
+    color: rgba(59, 130, 246, 0.55);
+    font-weight: 700;
+  }
+  .question-title {
+    font-size: 17px;
+    text-align: center;
+    margin-bottom: 14px;
+    color: #1e3a5f;
+    font-weight: 600;
+  }
+
+  /* ===== ВАРИАНТЫ ОТВЕТА ===== */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .option {
+    padding: 13px 18px;
+    background: #ffffff;
+    border: 2px solid rgba(59, 130, 246, 0.35);
+    border-radius: 12px;
+    color: #0c2a4d;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: transform .12s, border-color .2s, background .2s, box-shadow .2s;
+  }
+  .option:hover:not(:disabled) {
+    border-color: #3b82f6;
+    background: #eff6ff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.18);
+  }
+  .option:disabled { cursor: default; }
+  .option.correct {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 700;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  }
+  .option.wrong {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+    font-weight: 700;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+  }
+  .option.dimmed { opacity: .5; }
+
+  .feedback {
+    text-align: center;
+    font-size: 15px;
+    min-height: 22px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .feedback.correct { color: #16a34a; }
+  .feedback.wrong { color: #dc2626; }
+
+  .btn-next {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+    display: none;
+  }
+  .btn-next:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5);
+  }
+  .btn-next.visible { display: block; }
+
+  .final { text-align: center; padding: 14px 0; }
+  .final h2 {
+    font-size: 24px;
+    margin-bottom: 10px;
+    color: #1d4ed8;
+  }
+  .final p { color: #3b6ea5; margin-bottom: 18px; font-size: 15px; }
+  .btn-restart {
+    padding: 13px 30px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  }
+  .btn-restart:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5);
+  }
+
+  /* Адаптив для экранов поуже */
+  @media (max-width: 900px) {
+    body {
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-top: 20px;
+    }
+    .header {
+      position: static;
+      flex-direction: row;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .logo-box { width: 110px; }
+    .site-name { font-size: 26px; }
+    .sound-toggle {
+      top: 16px;
+      right: 16px;
+      width: 46px;
+      height: 46px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== КНОПКА ЗВУКА (ПРАВЫЙ ВЕРХНИЙ УГОЛ) ===== -->
+<button class="sound-toggle" id="soundToggle" type="button" title="Выключить звук" aria-label="Выключить звук">
+  <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+  </svg>
+  <svg id="iconSoundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+    <line x1="23" y1="9" x2="17" y2="15"></line>
+    <line x1="17" y1="9" x2="23" y2="15"></line>
+  </svg>
+</button>
+
+<!-- ===== ШАПКА (ЛЕВЫЙ ВЕРХНИЙ УГОЛ) ===== -->
+<header class="header">
+  <svg class="logo-box" viewBox="0 0 64 44" xmlns="http://www.w3.org/2000/svg" aria-label="AVION — обновить страницу"
+       role="button" tabindex="0" title="Нажмите, чтобы обновить страницу"
+       onclick="window.location.reload()"
+       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.reload();}">
+    <!-- коробок (бежевый) -->
+    <rect x="1" y="1" width="62" height="42" rx="3" fill="#e8e2d6" stroke="#c9bfae" stroke-width="1.5"/>
+
+    <!-- голубое поле -->
+    <rect x="5" y="5" width="54" height="28" fill="#29a8d8"/>
+
+    <!-- SAFETY MATCHES -->
+    <text x="32" y="11.5" text-anchor="middle"
+          font-family="Arial, sans-serif" font-size="4.2" font-weight="700"
+          fill="#f4f1e8" letter-spacing="0.4">SAFETY MATCHES</text>
+
+    <!-- белая зубчатая звёздочка -->
+    <polygon points="
+      32,13.5 34.5,14.2 36,13 38,14.8 40.5,14.5 41.8,16.8 44.2,17.5 44.2,20
+      46,22 44.5,24.5 44.8,27 42.2,28 40.8,30 38.2,29.8 36,31.2 34,29.8
+      31.5,30.8 29.5,29 27,29.5 26,27.2 23.8,26.2 24.2,23.8 22.5,22
+      24,19.8 23.8,17.5 26.2,16.5 27.5,14.5 30,14.8 31,13.8"
+      fill="#f4f1e8" stroke="#e85a8a" stroke-width="1.6" stroke-linejoin="round"/>
+
+    <!-- синий самолёт (биплан) — маленький -->
+    <g fill="#1f8fc4" transform="translate(32 22) rotate(-12) scale(0.5)">
+      <ellipse cx="0" cy="0" rx="9" ry="2.2"/>
+      <rect x="-7" y="-4.2" width="14" height="2.2" rx="1"/>
+      <rect x="-6.5" y="2.2" width="13" height="2.2" rx="1"/>
+      <rect x="-4.5" y="-2.2" width="1" height="4.6"/>
+      <rect x="3.5" y="-2.2" width="1" height="4.6"/>
+      <path d="M7 -0.5 L11 -3.5 L11 1.5 Z"/>
+      <rect x="-10.5" y="-3.5" width="1.2" height="7" rx="0.6"/>
+    </g>
+
+    <!-- белая полоса снизу -->
+    <rect x="5" y="33" width="54" height="5.5" fill="#f4f1e8"/>
+
+    <!-- AVION -->
+    <text x="32" y="37.6" text-anchor="middle"
+          font-family="Arial, sans-serif" font-size="5.2" font-weight="700"
+          fill="#e85a8a" letter-spacing="0.8">AVION</text>
+
+    <!-- розовая рамка -->
+    <rect x="5" y="5" width="54" height="33.5" fill="none" stroke="#e85a8a" stroke-width="1.6"/>
+  </svg>
+  <div class="site-name">Tima<span>Spichka</span></div>
+</header>
+
+<!-- ===== ВИКТОРИНА ===== -->
+<div class="quiz" id="quiz"></div>
+
+<script>
+// ====== ДАННЫЕ ВОПРОСОВ (16 шт.) ======
+const QUESTIONS = [
+  {
+    image: "images/балабановские_зеленые.jpg",
+    correct: "Балабановские зелёные",
+    options: ["Балабановские зелёные", "Балабановские красные", "Каждый день", "Уфимские"]
+  },
+  {
+    image: "images/балабановские_красные.jpg",
+    correct: "Балабановские красные",
+    options: ["Балабановские красные", "Балабановские зелёные", "Фэско", "Зебра"]
+  },
+  {
+    image: "images/балабановские_красные_со_спичкой.jpg",
+    correct: "Балабановские красные со спичкой",
+    options: ["Балабановские красные со спичкой", "Балабановские красные", "Союзгриль", "Дача"]
+  },
+  {
+    image: "images/балабановские_новые.jpg",
+    correct: "Балабановские новые",
+    options: ["Балабановские новые", "Балабановские фиолетовые", "Леший", "Каждый день"]
+  },
+  {
+    image: "images/балабановские_фиолетовые.jpg",
+    correct: "Балабановские фиолетовые",
+    options: ["Балабановские фиолетовые", "Балабановские новые", "Уфимские", "Зебра"]
+  },
+  {
+    image: "images/дача.jpg",
+    correct: "Дача",
+    options: ["Дача", "Союзгриль", "Зебра", "Леший"]
+  },
+  {
+    image: "images/зебра.jpg",
+    correct: "Зебра",
+    options: ["Зебра", "Дача", "Каждый день", "Фэско"]
+  },
+  {
+    image: "images/каждый_день.jpg",
+    correct: "Каждый день",
+    options: ["Каждый день", "Фэско", "Уфимские", "Балабановские зелёные"]
+  },
+  {
+    image: "images/леший.jpg",
+    correct: "Леший",
+    options: ["Леший", "Дача", "Союзгриль", "Зебра"]
+  },
+  {
+    image: "images/союзгриль.jpg",
+    correct: "Союзгриль",
+    options: ["Союзгриль", "Дача", "Леший", "Каждый день"]
+  },
+  {
+    image: "images/уфимские.jpg",
+    correct: "Уфимские",
+    options: ["Уфимские", "Фэско", "Каждый день", "Балабановские фиолетовые"]
+  },
+  {
+    image: "images/фэско.jpg",
+    correct: "Фэско",
+    options: ["Фэско", "Уфимские", "Зебра", "Союзгриль"]
+  },
+  {
+    image: "images/авион_голубые.jpg",
+    correct: "Авион голубые",
+    options: ["Авион голубые", "Авион зелёный", "Авион синие", "Балабановские PSP"]
+  },
+  {
+    image: "images/авион_зеленый.jpg",
+    correct: "Авион зелёный",
+    options: ["Авион зелёный", "Авион голубые", "Авион синие", "Балабановские PSP"]
+  },
+  {
+    image: "images/авион_синие.jpg",
+    correct: "Авион синие",
+    options: ["Авион синие", "Авион голубые", "Авион зелёный", "Балабановские PSP"]
+  },
+  {
+    image: "images/балабановские_psp.jpg",
+    correct: "Балабановские PSP",
+    options: ["Балабановские PSP", "Авион голубые", "Авион зелёный", "Авион синие"]
+  }
+];
+
+let currentIndex = 0;
+let solvedCurrent = false;
+const quizEl = document.getElementById('quiz');
+
+// ====== ПЕРЕКЛЮЧАТЕЛЬ ЗВУКА ======
+let soundEnabled = true;
+const soundToggle = document.getElementById('soundToggle');
+const iconSoundOn = document.getElementById('iconSoundOn');
+const iconSoundOff = document.getElementById('iconSoundOff');
+
+soundToggle.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  iconSoundOn.style.display = soundEnabled ? 'block' : 'none';
+  iconSoundOff.style.display = soundEnabled ? 'none' : 'block';
+  soundToggle.classList.toggle('muted', !soundEnabled);
+  soundToggle.title = soundEnabled ? 'Выключить звук' : 'Включить звук';
+  soundToggle.setAttribute('aria-label', soundToggle.title);
+});
+
+// ====== ЗВУКИ (Web Audio API) ======
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playCorrectSound() {
+  if (!soundEnabled) return;
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  const notes = [523.25, 659.25, 783.99, 1046.50];
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const start = now + i * 0.11;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.4);
+  });
+}
+
+function playWrongSound() {
+  if (!soundEnabled) return;
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  [196.00, 207.65].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    const start = now + i * 0.04;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.5);
+  });
+}
+
+// ====== РЕНДЕР ======
+function render() {
+  if (currentIndex >= QUESTIONS.length) {
+    renderFinal();
+    return;
+  }
+
+  const q = QUESTIONS[currentIndex];
+  const total = QUESTIONS.length;
+  const progress = Math.round((currentIndex / total) * 100);
+
+  quizEl.innerHTML = `
+    <div class="progress-text">Вопрос ${currentIndex + 1} из ${total}</div>
+    <div class="progress-bar">
+      <div class="progress-fill" style="width: ${progress}%"></div>
+    </div>
+
+    <div class="image-box" id="imageBox"></div>
+
+    <div class="question-title">Выберите название спичек</div>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <button class="btn-next" id="btnNext">Далее →</button>
+  `;
+
+  const imageBox = document.getElementById('imageBox');
+  if (q.image) {
+    const img = document.createElement('img');
+    img.src = q.image;
+    img.alt = 'Изображение спичек';
+    img.onerror = () => {
+      imageBox.innerHTML = `<div class="image-placeholder">№${currentIndex + 1}</div>`;
+    };
+    imageBox.appendChild(img);
+  } else {
+    imageBox.innerHTML = `<div class="image-placeholder">№${currentIndex + 1}</div>`;
+  }
+
+  const optionsEl = document.getElementById('options');
+  const shuffled = shuffle([...q.options]);
+  shuffled.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => handleAnswer(btn, opt, q));
+    optionsEl.appendChild(btn);
+  });
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.addEventListener('click', () => {
+    currentIndex++;
+    solvedCurrent = false;
+    render();
+  });
+
+  solvedCurrent = false;
+}
+
+// ====== ОБРАБОТКА ОТВЕТА ======
+function handleAnswer(clickedBtn, chosen, q) {
+  if (solvedCurrent) return;
+
+  const optionsEl = document.getElementById('options');
+  const allBtns = [...optionsEl.querySelectorAll('.option')];
+  const feedbackEl = document.getElementById('feedback');
+  const btnNext = document.getElementById('btnNext');
+
+  if (chosen === q.correct) {
+    solvedCurrent = true;
+    playCorrectSound();
+    clickedBtn.classList.add('correct');
+    allBtns.forEach(b => {
+      b.disabled = true;
+      if (b !== clickedBtn) b.classList.add('dimmed');
+    });
+    feedbackEl.textContent = '✅ Верно!';
+    feedbackEl.className = 'feedback correct';
+    btnNext.classList.add('visible');
+  } else {
+    playWrongSound();
+    clickedBtn.classList.add('wrong');
+    allBtns.forEach(b => {
+      b.disabled = true;
+      if (b.textContent === q.correct) {
+        b.classList.add('correct');
+      } else if (b !== clickedBtn) {
+        b.classList.add('dimmed');
+      }
+    });
+    feedbackEl.textContent = '❌ Неправильно! Попробуйте этот вопрос ещё раз…';
+    feedbackEl.className = 'feedback wrong';
+
+    setTimeout(() => {
+      solvedCurrent = false;
+      render();
+    }, 1800);
+  }
+}
+
+// ====== ФИНАЛ ======
+function renderFinal() {
+  quizEl.innerHTML = `
+    <div class="final">
+      <h2>🎉 Викторина пройдена!</h2>
+      <p>Вы угадали все ${QUESTIONS.length} названий.</p>
+      <button class="btn-restart" id="btnRestart">Пройти заново</button>
+    </div>
+  `;
+  document.getElementById('btnRestart').addEventListener('click', () => {
+    currentIndex = 0;
+    solvedCurrent = false;
+    render();
+  });
+}
+
+// ====== УТИЛИТЫ ======
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ====== СТАРТ ======
+render();
+</script>
+</body>
+</html>
